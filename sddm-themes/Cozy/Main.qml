@@ -29,7 +29,7 @@ Rectangle {
 
     // ── Helpers ──────────────────────────────────────────────────────
     ListView { id: sessionHelper; model: sessionModel; currentIndex: root.sessionIndex; opacity: 0; width: 100; height: 100; z: -100; delegate: Item { property string sName: model.name || "" } }
-    ListView { id: userHelper; model: userModel; currentIndex: userModel.lastIndex >= 0 ? userModel.lastIndex : 0; opacity: 0; width: 100; height: 100; z: -100; delegate: Item { property string uName: model.realName || model.name || "" } }
+    ListView { id: userHelper; model: userModel; currentIndex: userModel.lastIndex >= 0 ? userModel.lastIndex : 0; opacity: 0; width: 100; height: 100; z: -100; delegate: Item { property string uName: model.realName || model.name || ""; property string login: model.name || "" } }
 
     // Auto-focus fix for Quickshell (Loader does not propagate focus: true)
     Timer { interval: 300; running: true; onTriggered: passwordField.forceActiveFocus() }
@@ -242,5 +242,13 @@ Rectangle {
         NumberAnimation { target: mainPanel; property: "anchors.leftMargin"; to: 110 * s; duration: 50 }
         NumberAnimation { target: mainPanel; property: "anchors.leftMargin"; to: 120 * s; duration: 50 }
     }
-    function doLogin() { sddm.login(userModel.lastUser, passwordField.text, root.sessionIndex) }
+    function doLogin() {
+        // userModel.lastUser is empty until SDDM has recorded a previous successful
+        // login (e.g. on a fresh install), which makes PAM reject even a correct
+        // password. Fall back to the first/selected user's actual login name.
+        var user = (userModel.lastUser && userModel.lastUser.length > 0)
+                   ? userModel.lastUser
+                   : (userHelper.currentItem ? userHelper.currentItem.login : "")
+        sddm.login(user, passwordField.text, root.sessionIndex)
+    }
 }
